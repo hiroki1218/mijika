@@ -47,7 +47,7 @@
              ▼
          PostgreSQL
 
-  Domain：テーブルの1行を表すクラス。各層の間でデータを運ぶ
+  Entity：テーブルの1行を表すクラス。各層の間でデータを運ぶ
 ```
 
 **層を分けるときの決まり（ベストプラクティス）**
@@ -69,7 +69,7 @@ src/main/java/io/github/hiroki1218/mijika/
  ├─ controller/              Controller 層
  ├─ service/                 Service 層
  ├─ mapper/                  Mapper 層
- ├─ domain/                  テーブルの1行を表すクラス
+ ├─ entity/                  テーブルの1行を表すクラス（Entity）
  └─ util/                    特定の機能に属さない道具（RandomBase62Generator）
 
 src/main/resources/
@@ -192,7 +192,7 @@ Controller：集計結果を画面に表示
 | # | 作るもの | 層 | 確認方法 | 状態 |
 |---|---|---|---|---|
 | 1-1 | Base62 のランダム文字列を作るクラス | util | 単体テスト（長さ・使われる文字・1未満で例外） | ✅ |
-| 1-2 | `links` と `access_logs` の1行を表すクラス | Domain | 1-3 のテストで使う | ▶ |
+| 1-2 | `links` と `access_logs` の1行を表すクラス | Entity | 1-3 のテストで使う | ▶ |
 | 1-3 | `links` の登録と検索（短縮コード・解析用トークンで検索） | Mapper | 実際のDBを使ったテスト | ⬜ |
 | 1-4 | 短縮する処理（コード作成 → 登録 → 重複なら作り直す） | Service | 単体テスト | ⬜ |
 | 1-5 | 入力画面と結果画面 | Controller＋画面 | ブラウザで短縮できる | ⬜ |
