@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="io.github.hiroki1218.mijika.mapper.LinkMapper">
+    <select id="findByShortCode" resultType="io.github.hiroki1218.mijika.entity.Link">
+        SELECT id, original_url, short_code, stats_token, created_at
+        FROM links
+        WHERE short_code = #{shortCode}
+    </select>
+
+    <select id="findByStatsToken" resultType="io.github.hiroki1218.mijika.entity.Link">
+        SELECT id, original_url, short_code, stats_token, created_at
+        FROM links
+        WHERE stats_token = #{statsToken}
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="id" keyColumn="id">
+        INSERT INTO links(original_url, short_code, stats_token)
+        VALUES (#{originalUrl}, #{shortCode}, #{statsToken})
+    </insert>
+</mapper>
