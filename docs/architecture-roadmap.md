@@ -74,11 +74,12 @@ src/main/java/io/github/hiroki1218/mijika/
 
 src/main/resources/
  ├─ application.properties   設定
- └─ db/migration/            Flyway のマイグレーション（V1, V2 作成済み）
+ ├─ db/migration/            Flyway のマイグレーション（V1, V2 作成済み）
+ └─ mapper/                  MyBatis の SQL（LinkMapper.xml）
 ```
 
 - ランダム文字列を作るクラス：`util/RandomBase62Generator`（2026-12-05 決定）。Mijika の要件を知らなくても使える道具なので、Service ではなく `util` に置く
-- 画面のファイルや、SQLを書くファイルの置き場所は、「2. 決めること」が決まってから追記する
+- 画面のファイルの置き場所は、「2. 決めること」が決まってから追記する
 
 ### 1-4. 3つの処理の流れ
 
@@ -160,7 +161,7 @@ Controller：集計結果を画面に表示
 |---|---|---|
 | ~~ランダム文字列を作るクラスの名前・置き場所~~ | **決定**：`util/RandomBase62Generator` | 1-1 |
 | 重複したときの作り直しを、どこで・どう判定するか | 本人が考える（考えるポイント：「先に検索してから登録する」方式の弱点は何か） | 1-4 |
-| MyBatis の SQL の書き方 | XMLファイルに書く／アノテーションに書く | 1-3 |
+| ~~MyBatis の SQL の書き方~~ | **決定**：XML ファイル（`src/main/resources/mapper/`） | 1-3 |
 | 画面の作り方 | サーバーで画面を作る（Thymeleaf）／サーバーはデータだけ返し、画面は別に作る（REST API＋フロントエンド） | 1-5 |
 | 入力画面・短縮処理・解析画面のパス | 1-5 の表の「未定」「案」 | 1-5 |
 | 404 の返し方 | 例外を投げて共通の仕組みで受ける／Controllerで直接返す | 1-7 |
@@ -192,9 +193,9 @@ Controller：集計結果を画面に表示
 | # | 作るもの | 層 | 確認方法 | 状態 |
 |---|---|---|---|---|
 | 1-1 | Base62 のランダム文字列を作るクラス | util | 単体テスト（長さ・使われる文字・1未満で例外） | ✅ |
-| 1-2 | `links` と `access_logs` の1行を表すクラス | Entity | 1-3 のテストで使う | ▶ |
-| 1-3 | `links` の登録と検索（短縮コード・解析用トークンで検索） | Mapper | 実際のDBを使ったテスト | ⬜ |
-| 1-4 | 短縮する処理（コード作成 → 登録 → 重複なら作り直す） | Service | 単体テスト | ⬜ |
+| 1-2 | `links` と `access_logs` の1行を表すクラス | Entity | 1-3 のテストで使う | ✅ |
+| 1-3 | `links` の登録と検索（短縮コード・解析用トークンで検索） | Mapper | Testcontainers の PostgreSQL を使ったテスト | ✅ |
+| 1-4 | 短縮する処理（コード作成 → 登録 → 重複なら作り直す） | Service | 単体テスト | ▶ |
 | 1-5 | 入力画面と結果画面 | Controller＋画面 | ブラウザで短縮できる | ⬜ |
 | 1-6 | 入力チェック（http/https 以外を弾く） | Controller | テスト＋ブラウザ | ⬜ |
 | 1-7 | 転送（302）と、存在しないときの 404 | Controller＋Service | ブラウザで転送される | ⬜ |
@@ -226,7 +227,7 @@ Controller：集計結果を画面に表示
 | 種類 | 対象 | 使うもの | 確認すること |
 |---|---|---|---|
 | 単体テスト | ランダム文字列のクラス、Service | JUnit（Service は Mockito で Mapper を偽物に差し替える） | DB なしで、処理の正しさだけを確かめる |
-| Mapper のテスト | Mapper | JUnit＋実際の PostgreSQL | SQL が正しく動くか |
+| Mapper のテスト | Mapper | JUnit＋`@MybatisTest`＋Testcontainers（PostgreSQL 18） | SQL が正しく動くか |
 | Controller のテスト | Controller | MockMvc | ステータスコード（200・302・404）や表示内容 |
 
-- Mapper のテストで使う DB は、手元の PostgreSQL を使う方法と、テストのたびに使い捨ての PostgreSQL を起動する方法（Testcontainers）がある。CI で動かすことまで考えると後者が一般的
+- Mapper のテストで使う DB は、テストのたびに使い捨ての PostgreSQL を Docker で起動する **Testcontainers に決定**（2026-12-06）。CI でもそのまま動き、Flyway のマイグレーションも一緒に確かめられるため。実行には Docker が起動している必要がある
