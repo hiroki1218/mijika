@@ -1,7 +1,9 @@
 package io.github.hiroki1218.mijika.util;
 
 import java.security.SecureRandom;
+import org.springframework.stereotype.Component;
 
+@Component
 public class RandomBase62Generator {
 
     // ランダムな文字列に使う候補
