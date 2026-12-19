@@ -203,8 +203,8 @@ Controller：集計結果を画面に表示
 | 1-2 | `links` と `access_logs` の1行を表すクラス | Entity | 1-3 のテストで使う | ✅ |
 | 1-3 | `links` の登録と検索（短縮コード・解析用トークンで検索） | Mapper | Testcontainers の PostgreSQL を使ったテスト | ✅ |
 | 1-4 | 短縮する処理（コード作成 → 登録 → 重複なら作り直す） | Service | 単体テスト（Mockito） | ✅ |
-| 1-5 | 入力画面と結果画面 | Controller＋画面 | ブラウザで短縮できる | ▶ |
-| 1-6 | 入力チェック（http/https 以外を弾く） | Controller | テスト＋ブラウザ | ⬜ |
+| 1-5 | 入力画面と結果画面 | Controller＋画面 | ブラウザで短縮できる＋MockMvc のテスト | ✅ |
+| 1-6 | 入力チェック（http/https 以外を弾く） | Controller | テスト＋ブラウザ | ▶ |
 | 1-7 | 転送（302）と、存在しないときの 404 | Controller＋Service | ブラウザで転送される | ⬜ |
 | 1-8 | アクセスの記録（ヘッダーの取り出し・User-Agent の解析・登録） | 全層 | 転送後に `access_logs` に行が増える | ⬜ |
 | 1-9 | 解析画面（集計して表示） | 全層 | ブラウザで解析結果が見える | ⬜ |
