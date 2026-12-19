@@ -75,11 +75,12 @@ src/main/java/io/github/hiroki1218/mijika/
 src/main/resources/
  ├─ application.properties   設定
  ├─ db/migration/            Flyway のマイグレーション（V1, V2 作成済み）
- └─ mapper/                  MyBatis の SQL（LinkMapper.xml）
+ ├─ mapper/                  MyBatis の SQL（LinkMapper.xml）
+ └─ templates/               Thymeleaf の画面（HTML のテンプレート）
 ```
 
 - ランダム文字列を作るクラス：`util/RandomBase62Generator`（2026-12-05 決定）。Mijika の要件を知らなくても使える道具なので、Service ではなく `util` に置く
-- 画面のファイルの置き場所は、「2. 決めること」が決まってから追記する
+- 画面は Thymeleaf で作る（2026-12-13 決定）。テンプレートは Spring Boot の決まりどおり `src/main/resources/templates/` に置く
 
 ### 1-4. 3つの処理の流れ
 
@@ -96,7 +97,9 @@ Service：6文字の短縮コードと、32文字の解析用トークンを作�
 Mapper：links テーブルに1行登録
   │  コードが重複 → 作り直して、もう一度登録
   ▼
-Controller：短縮URLと解析用URLを画面に表示
+Controller：/ にリダイレクト（PRG）。短縮URLと解析用URLはフラッシュ属性で渡す
+  ▼
+ブラウザ：GET / → 入力画面の中に、短縮URLと解析用URLを表示（ベースURL＋コード／トークン）
 ```
 
 **② 転送する（短縮URLにアクセスされたとき）**
@@ -137,8 +140,8 @@ Controller：集計結果を画面に表示
 |---|---|---|---|
 | GET | `/（短縮コード）` | 元のURLへ転送する | 要件で決定済み |
 | GET | `/stats/（解析用トークン）` | 解析画面を表示する | 案（設計の会話で例として使った形。正式には未決定） |
-| GET | 未定 | URLを入力する画面を表示する | 決めること |
-| POST | 未定 | 短縮する | 決めること |
+| GET | `/` | URLを入力する画面を表示する（短縮した結果も、この画面に表示する） | 決定（1-5） |
+| POST | `/shorten` | 短縮して、`/` にリダイレクトする（PRG） | 決定（1-5） |
 
 > [!warning] 転送のパスは他のパスとぶつかりやすい
 > `/（短縮コード）` は、ルート直下の「どんな文字でも」に当てはまる。そのままだと `/stats` や `/favicon.ico`（ブラウザが自動で取りに来るアイコン）なども、短縮コードとして扱われてしまう。**短縮コードの形（Base62・6文字）に当てはまるときだけ**転送の処理に入るようにする必要がある。
@@ -147,9 +150,10 @@ Controller：集計結果を画面に表示
 
 | 仕組み | 使うもの | 用途 |
 |---|---|---|
+| 画面 | Thymeleaf（`spring-boot-starter-thymeleaf`） | サーバーで HTML を組み立てて返す |
 | 入力チェック | Bean Validation（`spring-boot-starter-validation`） | 入力値のルールを宣言して、まとめてチェックする |
 | 404 の返し方 | 未定（「2. 決めること」参照） | 存在しない短縮URL・解析用URLへの対応 |
-| 設定 | `application.properties` ＋ 環境変数 | 接続情報を環境ごとに切り替える |
+| 設定 | `application.properties` ＋ 環境変数 | 接続情報・ベースURLを環境ごとに切り替える |
 | ログ | SLF4J（Spring Boot の標準） | 動作の記録・エラーの調査 |
 | テスト | JUnit、Mockito、MockMvc | 「4. テストの考え方」参照 |
 
@@ -162,12 +166,15 @@ Controller：集計結果を画面に表示
 | ~~ランダム文字列を作るクラスの名前・置き場所~~ | **決定**：`util/RandomBase62Generator` | 1-1 |
 | ~~重複したときの作り直しを、どこで・どう判定するか~~ | **決定**：先に検索せず `insert` し、`DuplicateKeyException` なら作り直す（最大3回。3回とも重複したら `IllegalStateException`）。先に検索すると、確認と登録のすき間に別の登録が割り込む（競合状態）ため | 1-4 |
 | ~~MyBatis の SQL の書き方~~ | **決定**：XML ファイル（`src/main/resources/mapper/`） | 1-3 |
-| 画面の作り方 | サーバーで画面を作る（Thymeleaf）／サーバーはデータだけ返し、画面は別に作る（REST API＋フロントエンド） | 1-5 |
-| 入力画面・短縮処理・解析画面のパス | 1-5 の表の「未定」「案」 | 1-5 |
+| ~~画面の作り方~~ | **決定**：Thymeleaf（サーバーで画面を作る）。サーバーサイド Java に集中でき、アプリもデプロイも1つで済むため。REST API は同じ Service を使って後から足せる | 1-5 |
+| ~~入力画面・短縮処理のパス~~ | **決定**：`GET /`（入力画面）、`POST /shorten`（短縮）。パスは**動作**で付ける方針 | 1-5 |
+| ~~短縮URL・解析用URLのベースURL（`http://localhost:8080` の部分）~~ | **決定**：設定ファイル（`application.properties`）に書き、環境変数で上書きできるようにする。ハードコーディングを避け、ローカルと本番をコードを変えずに切り替えるため | 1-5 |
+| ~~短縮したあとの画面の出し方~~ | **決定**：PRG。`POST /shorten` → `/` にリダイレクト → 入力画面に結果を表示（フラッシュ属性）。再読み込みで二重登録しないため。再読み込みすると結果は消えてよい | 1-5 |
+| 解析画面のパス | 1-5 の表の「案」（`/stats/（解析用トークン）`） | 1-9 |
 | 404 の返し方 | 例外を投げて共通の仕組みで受ける／Controllerで直接返す | 1-7 |
 | User-Agent の解析方法 | ライブラリを使う／自分で書く | 1-8 |
 | AWS の構成 | EC2／Elastic Beanstalk／ECS など＋DB（RDSなど） | フェーズ3 |
-| ドメイン | 要件定義で「デプロイ時に決める」 | フェーズ3 |
+| ドメイン | 短いドメインを買う方向（AWS が自動で付ける住所は長く、短縮サービスにならないため）。更新料が安い取得先（Cloudflare Registrar・Spaceship など）で、短い名前を探す | フェーズ3 |
 
 ---
 
@@ -196,8 +203,8 @@ Controller：集計結果を画面に表示
 | 1-2 | `links` と `access_logs` の1行を表すクラス | Entity | 1-3 のテストで使う | ✅ |
 | 1-3 | `links` の登録と検索（短縮コード・解析用トークンで検索） | Mapper | Testcontainers の PostgreSQL を使ったテスト | ✅ |
 | 1-4 | 短縮する処理（コード作成 → 登録 → 重複なら作り直す） | Service | 単体テスト（Mockito） | ✅ |
-| 1-5 | 入力画面と結果画面 | Controller＋画面 | ブラウザで短縮できる | ▶ |
-| 1-6 | 入力チェック（http/https 以外を弾く） | Controller | テスト＋ブラウザ | ⬜ |
+| 1-5 | 入力画面と結果画面 | Controller＋画面 | ブラウザで短縮できる＋MockMvc のテスト | ✅ |
+| 1-6 | 入力チェック（http/https 以外を弾く） | Controller | テスト＋ブラウザ | ▶ |
 | 1-7 | 転送（302）と、存在しないときの 404 | Controller＋Service | ブラウザで転送される | ⬜ |
 | 1-8 | アクセスの記録（ヘッダーの取り出し・User-Agent の解析・登録） | 全層 | 転送後に `access_logs` に行が増える | ⬜ |
 | 1-9 | 解析画面（集計して表示） | 全層 | ブラウザで解析結果が見える | ⬜ |
