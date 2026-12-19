@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Mijika — 短縮URL生成とアクセス解析</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap"
+        />
+        <link rel="stylesheet" th:href="@{/css/style.css}" />
+        <script th:src="@{/js/copy-button.js}" defer></script>
+    </head>
+    <body>
+        <div class="container">
+            <header class="header">
+                <a class="logo" th:href="@{/}">
+                    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                        <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8" fill="#0A1D14" stroke="#4ADE80" stroke-width="1.5" />
+                        <path d="M8.5 22.5V14a3.25 3.25 0 016.5 0v8.5M15 14a3.25 3.25 0 016.5 0v3" fill="none" stroke="#4ADE80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                        <circle cx="21.5" cy="22" r="1.9" fill="#4ADE80" />
+                    </svg>
+                    <span class="logo-name">Mijika</span>
+                </a>
+            </header>
+
+            <main>
+                <section class="hero">
+                    <p class="badge">
+                        <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true">
+                            <path d="M3.5 8.3l3 3 6-6.6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                        </svg>
+                        アカウント登録不要
+                    </p>
+                    <h1 class="hero-title">短縮URL生成<br /><span class="accent">＋アクセス解析</span></h1>
+                    <p class="hero-lead">
+                        URLを貼るだけ。ログインなしで、共有用の短縮URLと、<br />アクセスを確かめるための解析用URLを発行します。
+                    </p>
+                </section>
+
+                <section class="panel" aria-label="URLを短縮する">
+                    <!-- 短縮する前だけ表示する（フラッシュ属性 shortUrl がないとき） -->
+                    <form class="form" method="post" th:action="@{/shorten}" th:if="${shortUrl == null}">
+                        <div class="row">
+                            <input
+                                class="input"
+                                type="url"
+                                id="originalUrl"
+                                name="originalUrl"
+                                placeholder="URLを入力してください"
+                                aria-label="短縮したいURL"
+                                required
+                            />
+                            <button class="button-primary" type="submit">
+                                短縮する
+                                <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                                    <path d="M3 9h12M10 4l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </button>
+                        </div>
+                    </form>
+
+                    <!-- 短縮した直後だけ表示する（フラッシュ属性 shortUrl があるとき） -->
+                    <div class="result" role="status" th:if="${shortUrl != null}">
+                        <p class="result-title">
+                            <svg width="26" height="26" viewBox="0 0 22 22" aria-hidden="true">
+                                <circle cx="11" cy="11" r="10" fill="#4ADE80" />
+                                <path d="M6.5 11.3l3 3 6-6.3" fill="none" stroke="#052012" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                            短縮しました
+                        </p>
+
+                        <div class="result-item">
+                            <p class="result-label-small">元のURL</p>
+                            <p class="original-url" th:text="${originalUrl}">https://example.com/</p>
+                        </div>
+
+                        <div class="result-item">
+                            <div class="result-head">
+                                <p class="result-label">短縮URL</p>
+                                <p class="result-note">みんなに共有するURL</p>
+                            </div>
+                            <div class="row">
+                                <p class="url-box url-box-short" id="shortUrl" th:text="${shortUrl}">http://localhost:8080/aB3xK9</p>
+                                <button class="button-copy" type="button" data-copy-target="shortUrl">コピー</button>
+                            </div>
+                        </div>
+
+                        <div class="result-item">
+                            <div class="result-head">
+                                <p class="result-label">解析用URL</p>
+                                <p class="result-note">アクセスを見るためのURL。自分だけで保管してください</p>
+                            </div>
+                            <div class="row">
+                                <p class="url-box" id="statsUrl" th:text="${statsUrl}">http://localhost:8080/stats/xxxx</p>
+                                <button class="button-copy" type="button" data-copy-target="statsUrl">コピー</button>
+                            </div>
+                        </div>
+
+                        <div class="reload-note">
+                            <p>再読み込みすると消えるため、URLはコピーしておいてください。</p>
+                            <a class="link-again" th:href="@{/}">別のURLを短縮する</a>
+                        </div>
+                    </div>
+                </section>
+
+                <section class="features" aria-labelledby="features-title">
+                    <p class="eyebrow">FEATURES</p>
+                    <h2 class="section-title" id="features-title">Mijika の特徴</h2>
+                    <div class="feature-list">
+                        <div class="feature">
+                            <div class="feature-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M9.5 14.5l5-5M10 6.5l1.6-1.6a4.2 4.2 0 016 6L16 12.5M14 17.5l-1.6 1.6a4.2 4.2 0 01-6-6L8 11.5" fill="none" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </div>
+                            <h3 class="feature-title">6文字の短いURL</h3>
+                            <p class="feature-text">英数字6文字のコードで、SNSやチャットにも貼りやすい短縮URLになります。</p>
+                        </div>
+                        <div class="feature">
+                            <div class="feature-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M4 20h16M7 16.5V11M12 16.5V6M17 16.5v-8" fill="none" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round" />
+                                </svg>
+                            </div>
+                            <h3 class="feature-title">アクセスを解析</h3>
+                            <p class="feature-text">解析用URLを開くと、アクセス数・参照元・ブラウザ・OS・端末・言語を確認できます。</p>
+                        </div>
+                        <div class="feature">
+                            <div class="feature-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M19.5 8.5A8 8 0 006 6.3L4.5 7.8M4.5 4v3.8h3.8M4.5 15.5A8 8 0 0018 17.7l1.5-1.5M19.5 20v-3.8h-3.8" fill="none" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </div>
+                            <h3 class="feature-title">毎回新しく発行</h3>
+                            <p class="feature-text">同じURLでも、短縮するたびに新しいURLを発行。あなたの解析が、ほかの人のアクセスと混ざりません。</p>
+                        </div>
+                        <div class="feature">
+                            <div class="feature-icon">
+                                <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path d="M7 10.5V8a5 5 0 0110 0v2.5M5.5 10.5h13v9.5h-13zM12 14.2v2.4" fill="none" stroke="#4ADE80" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+                                </svg>
+                            </div>
+                            <h3 class="feature-title">推測されない解析用URL</h3>
+                            <p class="feature-text">解析用URLは32文字。短縮URLからはたどれないので、URLを知っている人だけが解析を見られます。</p>
+                        </div>
+                    </div>
+                </section>
+            </main>
+
+            <footer class="footer">
+                <span class="footer-name">Mijika</span>
+                <span>© 2026 Mijika</span>
+            </footer>
+        </div>
+    </body>
+</html>
