@@ -14,6 +14,8 @@
     --text-muted: #93B9A1;
     --accent: #4ADE80;
     --on-accent: #052012;
+    --error: #FCA5A5;
+    --error-border: #F87171;
     --font-sans: "IBM Plex Sans JP", system-ui, sans-serif;
     --font-mono: "IBM Plex Mono", monospace;
 }
@@ -149,6 +151,26 @@ h3 {
 .input::placeholder {
     color: var(--text-muted);
     opacity: 1;
+}
+
+/* 入力エラーのとき（th:errorclass で付く） */
+.input-error {
+    border-color: var(--error-border);
+}
+
+.field-error {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.5;
+    color: var(--error);
+}
+
+.field-error svg {
+    flex: none;
 }
 
 .button-primary {
