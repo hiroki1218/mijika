@@ -70,6 +70,8 @@ src/main/java/io/github/hiroki1218/mijika/
  ├─ service/                 Service 層
  ├─ mapper/                  Mapper 層
  ├─ entity/                  テーブルの1行を表すクラス（Entity）
+ ├─ form/                    画面の入力を受け取るクラス（ShortenForm）
+ ├─ exception/               アプリで使う例外（LinkNotFoundException）と、共通の受け口
  └─ util/                    特定の機能に属さない道具（RandomBase62Generator）
 
 src/main/resources/
@@ -109,8 +111,8 @@ Controller：/ にリダイレクト（PRG）。短縮URLと解析用URLはフ�
   ▼
 Controller：URLから短縮コードを取り出す
   ▼
-Service：短縮コードで links を検索
-  │  見つからない → 404「このリンクは存在しません」
+Service：短縮コードで links を検索（getOriginalUrl）
+  │  見つからない → LinkNotFoundException を投げる → 共通の受け口が 404「このリンクは存在しません」を返す
   ▼
 Service：アクセスを記録（access_logs に1行登録）
   │  Refererヘッダー・User-Agentヘッダー・Accept-Languageヘッダーから情報を取り出す
@@ -138,7 +140,7 @@ Controller：集計結果を画面に表示
 
 | メソッド | パス | 内容 | 状態 |
 |---|---|---|---|
-| GET | `/（短縮コード）` | 元のURLへ転送する | 要件で決定済み |
+| GET | `/（短縮コード）` | 元のURLへ転送する（302）。`@GetMapping("/{shortCode:[a-zA-Z0-9]{6}}")` で、短縮コードの形のときだけ担当する | 要件で決定済み・形の条件は 1-7 で決定 |
 | GET | `/stats/（解析用トークン）` | 解析画面を表示する | 案（設計の会話で例として使った形。正式には未決定） |
 | GET | `/` | URLを入力する画面を表示する（短縮した結果も、この画面に表示する） | 決定（1-5） |
 | POST | `/shorten` | 短縮して、`/` にリダイレクトする（PRG） | 決定（1-5） |
@@ -152,7 +154,7 @@ Controller：集計結果を画面に表示
 |---|---|---|
 | 画面 | Thymeleaf（`spring-boot-starter-thymeleaf`） | サーバーで HTML を組み立てて返す |
 | 入力チェック | Bean Validation（`spring-boot-starter-validation`） | 入力値のルールを、フォームクラスにアノテーションで宣言して、まとめてチェックする（1-6 で導入） |
-| 404 の返し方 | 未定（「2. 決めること」参照） | 存在しない短縮URL・解析用URLへの対応 |
+| 404 の返し方 | 例外（`LinkNotFoundException`）＋共通の受け口（`@ControllerAdvice`）（1-7 で導入） | 存在しない短縮URL・解析用URLへの対応 |
 | 設定 | `application.properties` ＋ 環境変数 | 接続情報・ベースURLを環境ごとに切り替える |
 | ログ | SLF4J（Spring Boot の標準） | 動作の記録・エラーの調査 |
 | テスト | JUnit、Mockito、MockMvc | 「4. テストの考え方」参照 |
@@ -176,7 +178,9 @@ Controller：集計結果を画面に表示
 | ~~長さの上限~~ | **決定**：2,048文字。RFC 9112（旧 RFC 7230 §3.1.1）の 8000 オクテットは「リクエスト行全体を最低限これだけは扱える」という推奨で、上限ではない。転送（1-7）では元の URL を返事の `Location` ヘッダーに入れるため、ヘッダー上限（Tomcat の初期設定 8KB）にも余裕を持たせる | 1-6 |
 | ~~入力エラーのときの画面~~ | **決定**：入力画面（index）をそのまま返して、エラーを表示する（PRG にしない）。何も登録していないので、再読み込みで POST がもう一度送られても困らない。エラーのときだけ、アドレスバーは `/shorten` になる | 1-6 |
 | ~~エラーの文が2つ出るとき~~ | **決定**：① `@InitBinder` で `StringTrimmerEditor(true)` を登録し、前後の空白を取り除いて空なら null にする（空・半角スペースだけのとき、`@Size`・`@Pattern` は null をチェックしないので `@NotBlank` の1つだけになる。コピーで付いた前後の空白も取り除ける）② 画面では、エラーの文を最初の1つだけ出す（`#fields.errors('originalUrl')[0]`）。全角スペースだけ・長すぎて形も違う、のときは2つのルールに引っかかり、どちらの文が出るかは決まっていないが、どちらも正しい内容のため許容する（順番を決める `@GroupSequence` は今のルール数には大げさ） | 1-6 |
-| 404 の返し方 | 例外を投げて共通の仕組みで受ける／Controllerで直接返す | 1-7 |
+| ~~404 の返し方~~ | **決定**：Service が `LinkNotFoundException` を投げ、共通の受け口（`@ControllerAdvice`）で 404 の画面にする。1-9 の解析画面でも同じ「見つからない」が起きるため、「ないなら 404」を1か所にまとめる。例外は `exception` パッケージに置く | 1-7 |
+| ~~転送のパスがほかのパスとぶつからない方法~~ | **決定**：`@GetMapping` のパスに正規表現を付ける（`/{shortCode:[a-zA-Z0-9]{6}}`）。短縮コードの形（Base62・6文字）でないもの（`/favicon.ico` など）は、最初から転送の担当にしない。フォームクラスの `@Pattern` は、担当が決まったあとのチェックなので使わない | 1-7 |
+| ~~転送で使う Service のメソッド~~ | **決定**：`LinkService.getOriginalUrl(String shortCode)` → 元の URL（`String`）を返す。なければ `LinkNotFoundException`。`find…` は「ないことがある（`Optional`）」、`get…` は「必ず返す。なければ例外」という使い分け。1-8 の記録は Service の中で行うので、返すのは URL だけで足りる | 1-7 |
 | User-Agent の解析方法 | ライブラリを使う／自分で書く | 1-8 |
 | AWS の構成 | EC2／Elastic Beanstalk／ECS など＋DB（RDSなど） | フェーズ3 |
 | ドメイン | 短いドメインを買う方向（AWS が自動で付ける住所は長く、短縮サービスにならないため）。更新料が安い取得先（Cloudflare Registrar・Spaceship など）で、短い名前を探す | フェーズ3 |
