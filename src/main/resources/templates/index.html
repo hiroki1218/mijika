@@ -42,16 +42,34 @@
 
                 <section class="panel" aria-label="URLを短縮する">
                     <!-- 短縮する前だけ表示する（フラッシュ属性 shortUrl がないとき） -->
-                    <form class="form" method="post" th:action="@{/shorten}" th:if="${shortUrl == null}">
+                    <!-- novalidate：ブラウザの吹き出しを出さず、チェックはサーバー（Bean Validation）に任せる -->
+                    <form
+                        class="form"
+                        method="post"
+                        th:action="@{/shorten}"
+                        th:object="${shortenForm}"
+                        th:if="${shortUrl == null}"
+                        novalidate
+                    >
+                        <!-- 入力エラーがあるときだけ表示する。ルールに2つ以上引っかかっても、文は最初の1つだけ出す -->
+                        <p class="field-error" id="originalUrl-error" th:if="${#fields.hasErrors('originalUrl')}">
+                            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+                                <circle cx="9" cy="9" r="7.75" fill="none" stroke="currentColor" stroke-width="1.5" />
+                                <path d="M9 5v4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
+                                <circle cx="9" cy="12.6" r="1.05" fill="currentColor" />
+                            </svg>
+                            <span th:text="${#fields.errors('originalUrl')[0]}">有効なURLを入力してください</span>
+                        </p>
                         <div class="row">
                             <input
                                 class="input"
+                                th:errorclass="input-error"
                                 type="url"
-                                id="originalUrl"
-                                name="originalUrl"
+                                th:field="*{originalUrl}"
                                 placeholder="URLを入力してください"
                                 aria-label="短縮したいURL"
-                                required
+                                aria-describedby="originalUrl-error"
+                                th:aria-invalid="${#fields.hasErrors('originalUrl')}"
                             />
                             <button class="button-primary" type="submit">
                                 短縮する
