@@ -1,9 +1,13 @@
 package io.github.hiroki1218.mijika.controller;
 
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.model;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
@@ -55,5 +59,86 @@ class ShortenControllerTest {
                     "http://localhost:8080/stats/abc12345abc12345abc12345abc12345"
                 )
             );
+    }
+
+    @Test
+    @DisplayName("空のURLを送ると、登録せずに入力画面にエラーを出す")
+    void shortenWithBlankUrlReturnsFormWithError() throws Exception {
+        // Act & Assert
+        mockMvc
+            .perform(post("/shorten").param("originalUrl", ""))
+            .andExpect(status().isOk())
+            .andExpect(view().name("index"))
+            .andExpect(
+                model().attributeHasFieldErrorCode("shortenForm", "originalUrl", "NotBlank")
+            );
+
+        // Assert
+        verify(linkService, never()).shorten(any());
+    }
+
+    @Test
+    @DisplayName("URLの形式ではない文字列を送ると、登録せずに入力画面にエラーを出す")
+    void shortenWithNonUrlReturnsFormWithError() throws Exception {
+        // Act & Assert
+        mockMvc
+            .perform(post("/shorten").param("originalUrl", "abc"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("index"))
+            .andExpect(model().attributeHasFieldErrorCode("shortenForm", "originalUrl", "Pattern"));
+
+        // Assert
+        verify(linkService, never()).shorten(any());
+    }
+
+    @Test
+    @DisplayName("「//」がないURLを送ると、登録せずに入力画面にエラーを出す")
+    void shortenWithoutDoubleSlashReturnsFormWithError() throws Exception {
+        // Act & Assert
+        mockMvc
+            .perform(post("/shorten").param("originalUrl", "https:example.com"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("index"))
+            .andExpect(model().attributeHasFieldErrorCode("shortenForm", "originalUrl", "Pattern"));
+
+        // Assert
+        verify(linkService, never()).shorten(any());
+    }
+
+    @Test
+    @DisplayName("2049文字のURLを送ると、登録せずに入力画面にエラーを出す")
+    void shortenWithTooLongUrlReturnsFormWithError() throws Exception {
+        // Arrange
+        String prefix = "https://";
+        String tooLongUrl = prefix.concat("a".repeat(2049 - prefix.length()));
+
+        // Act & Assert
+        mockMvc
+            .perform(post("/shorten").param("originalUrl", tooLongUrl))
+            .andExpect(status().isOk())
+            .andExpect(view().name("index"))
+            .andExpect(model().attributeHasFieldErrorCode("shortenForm", "originalUrl", "Size"));
+
+        // Assert
+        verify(linkService, never()).shorten(any());
+    }
+
+    @Test
+    @DisplayName("2048文字のURLは、短縮して / にリダイレクトする")
+    void shortenWithMaxLengthUrlRedirectsToForm() throws Exception {
+        // Arrange
+        String prefix = "https://";
+        String maxLengthUrl = prefix.concat("a".repeat(2048 - prefix.length()));
+        Link link = new Link();
+        link.setShortCode("a".repeat(6));
+        link.setStatsToken("a".repeat(32));
+        when(linkService.shorten(maxLengthUrl)).thenReturn(link);
+
+        // Act & Assert
+        mockMvc
+            .perform(post("/shorten").param("originalUrl", maxLengthUrl))
+            .andExpect(status().isFound())
+            .andExpect(redirectedUrl("/"))
+            .andExpect(flash().attribute("originalUrl", maxLengthUrl));
     }
 }
