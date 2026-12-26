@@ -72,7 +72,7 @@ class AccessLogMapperTest {
 
     @Test
     @DisplayName("アクセス情報が送られてこない場合、分からない列をNULLで登録する")
-    void insertSavesNullAWhenInfoIsMissing() {
+    void insertSavesNullWhenInfoIsMissing() {
         // Arrange
         Link link = new Link();
         link.setOriginalUrl("https://test");
