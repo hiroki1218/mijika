@@ -14,18 +14,18 @@
         <script th:src="@{/js/copy-button.js}" defer></script>
     </head>
     <body>
-        <div class="container">
-            <header class="header">
-                <a class="logo" th:href="@{/}">
-                    <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
-                        <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8" fill="#0A1D14" stroke="#4ADE80" stroke-width="1.5" />
-                        <path d="M8.5 22.5V14a3.25 3.25 0 016.5 0v8.5M15 14a3.25 3.25 0 016.5 0v3" fill="none" stroke="#4ADE80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-                        <circle cx="21.5" cy="22" r="1.9" fill="#4ADE80" />
-                    </svg>
-                    <span class="logo-name">Mijika</span>
-                </a>
-            </header>
+        <header class="header">
+            <a class="logo" th:href="@{/}">
+                <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8" fill="#0A1D14" stroke="#4ADE80" stroke-width="1.5" />
+                    <path d="M8.5 22.5V14a3.25 3.25 0 016.5 0v8.5M15 14a3.25 3.25 0 016.5 0v3" fill="none" stroke="#4ADE80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="21.5" cy="22" r="1.9" fill="#4ADE80" />
+                </svg>
+                <span class="logo-name">Mijika</span>
+            </a>
+        </header>
 
+        <div class="container">
             <main>
                 <section class="hero">
                     <p class="badge">
@@ -46,17 +46,17 @@
                     <form
                         class="form"
                         method="post"
-                        th:action="@{/shorten}"
+                        th:action="@{/}"
                         th:object="${shortenForm}"
                         th:if="${shortUrl == null}"
                         novalidate
                     >
                         <!-- 入力エラーがあるときだけ表示する。ルールに2つ以上引っかかっても、文は最初の1つだけ出す -->
                         <p class="field-error" id="originalUrl-error" th:if="${#fields.hasErrors('originalUrl')}">
-                            <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-                                <circle cx="9" cy="9" r="7.75" fill="none" stroke="currentColor" stroke-width="1.5" />
-                                <path d="M9 5v4.6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" />
-                                <circle cx="9" cy="12.6" r="1.05" fill="currentColor" />
+                            <svg width="22" height="22" viewBox="0 0 20 20" aria-hidden="true">
+                                <path d="M10 2.5L18.8 17.5H1.2Z" fill="currentColor" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" />
+                                <path d="M10 7.6v4.8" fill="none" stroke="#10291D" stroke-width="2" stroke-linecap="round" />
+                                <circle cx="10" cy="15" r="1.15" fill="#10291D" />
                             </svg>
                             <span th:text="${#fields.errors('originalUrl')[0]}">有効なURLを入力してください</span>
                         </p>
@@ -167,11 +167,11 @@
                     </div>
                 </section>
             </main>
-
-            <footer class="footer">
-                <span class="footer-name">Mijika</span>
-                <span>© 2026 Mijika</span>
-            </footer>
         </div>
+
+        <footer class="footer">
+            <span class="footer-name">Mijika</span>
+            <span>© 2026 Mijika</span>
+        </footer>
     </body>
 </html>
