@@ -9,8 +9,10 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import io.github.hiroki1218.mijika.entity.Link;
+import io.github.hiroki1218.mijika.exception.LinkNotFoundException;
 import io.github.hiroki1218.mijika.mapper.LinkMapper;
 import io.github.hiroki1218.mijika.util.RandomBase62Generator;
+import java.util.Optional;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -82,5 +84,32 @@ class LinkServiceTest {
             IllegalStateException.class
         );
         verify(linkMapper, times(3)).insert(any(Link.class));
+    }
+
+    @Test
+    @DisplayName("短縮コードが見つかったら、元のURLを返す")
+    void getOriginalUrlReturnsOriginalUrl() {
+        // Arrange
+        Link link = new Link();
+        link.setOriginalUrl("https://example.com");
+        when(linkMapper.findByShortCode("abc123")).thenReturn(Optional.of(link));
+
+        // Act
+        String result = linkService.getOriginalUrl("abc123");
+
+        // Assert
+        assertThat(result).isEqualTo("https://example.com");
+    }
+
+    @Test
+    @DisplayName("短縮コードが見つからなければ、LinkNotFoundExceptionを投げる")
+    void getOriginalUrlThrowsWhenNotFound() {
+        // Arrange
+        when(linkMapper.findByShortCode("abc123")).thenReturn(Optional.empty());
+
+        // Act & Assert
+        assertThatThrownBy(() -> linkService.getOriginalUrl("abc123")).isInstanceOf(
+            LinkNotFoundException.class
+        );
     }
 }

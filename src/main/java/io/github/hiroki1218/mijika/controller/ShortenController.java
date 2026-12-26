@@ -11,6 +11,7 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.WebDataBinder;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.InitBinder;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
@@ -24,7 +25,8 @@ public class ShortenController {
         this.linkService = linkService;
         this.baseUrl = baseUrl;
     }
-    @InitBinder 
+
+    @InitBinder
     public void initBinder(WebDataBinder binder) {
         binder.registerCustomEditor(String.class, new StringTrimmerEditor(true));
     }
@@ -34,7 +36,12 @@ public class ShortenController {
         return "index";
     }
 
-    @PostMapping("/shorten")
+    @GetMapping("/{shortCode:[a-zA-Z0-9]{6}}")
+    public String redirect(@PathVariable String shortCode) {
+        return "redirect:" + linkService.getOriginalUrl(shortCode);
+    }
+
+    @PostMapping("/")
     public String shorten(
         @Valid ShortenForm shortenForm,
         BindingResult bindingResult,

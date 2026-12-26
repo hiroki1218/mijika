@@ -1,6 +1,7 @@
 package io.github.hiroki1218.mijika.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -13,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import io.github.hiroki1218.mijika.entity.Link;
+import io.github.hiroki1218.mijika.exception.LinkNotFoundException;
 import io.github.hiroki1218.mijika.service.LinkService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -38,7 +40,7 @@ class ShortenControllerTest {
     }
 
     @Test
-    @DisplayName("POST /shorten で短縮して、URLをフラッシュ属性に入れて / にリダイレクトする")
+    @DisplayName("POST 「/」で短縮して、URLをフラッシュ属性に入れて / にリダイレクトする")
     void shortenRedirectsToFormWithUrls() throws Exception {
         // Arrange
         Link link = new Link();
@@ -48,7 +50,7 @@ class ShortenControllerTest {
 
         // Act & Assert
         mockMvc
-            .perform(post("/shorten").param("originalUrl", "https://example.com"))
+            .perform(post("/").param("originalUrl", "https://example.com"))
             .andExpect(status().isFound())
             .andExpect(redirectedUrl("/"))
             .andExpect(flash().attribute("originalUrl", "https://example.com"))
@@ -66,7 +68,7 @@ class ShortenControllerTest {
     void shortenWithBlankUrlReturnsFormWithError() throws Exception {
         // Act & Assert
         mockMvc
-            .perform(post("/shorten").param("originalUrl", ""))
+            .perform(post("/").param("originalUrl", ""))
             .andExpect(status().isOk())
             .andExpect(view().name("index"))
             .andExpect(
@@ -82,7 +84,7 @@ class ShortenControllerTest {
     void shortenWithNonUrlReturnsFormWithError() throws Exception {
         // Act & Assert
         mockMvc
-            .perform(post("/shorten").param("originalUrl", "abc"))
+            .perform(post("/").param("originalUrl", "abc"))
             .andExpect(status().isOk())
             .andExpect(view().name("index"))
             .andExpect(model().attributeHasFieldErrorCode("shortenForm", "originalUrl", "Pattern"));
@@ -96,7 +98,7 @@ class ShortenControllerTest {
     void shortenWithoutDoubleSlashReturnsFormWithError() throws Exception {
         // Act & Assert
         mockMvc
-            .perform(post("/shorten").param("originalUrl", "https:example.com"))
+            .perform(post("/").param("originalUrl", "https:example.com"))
             .andExpect(status().isOk())
             .andExpect(view().name("index"))
             .andExpect(model().attributeHasFieldErrorCode("shortenForm", "originalUrl", "Pattern"));
@@ -114,7 +116,7 @@ class ShortenControllerTest {
 
         // Act & Assert
         mockMvc
-            .perform(post("/shorten").param("originalUrl", tooLongUrl))
+            .perform(post("/").param("originalUrl", tooLongUrl))
             .andExpect(status().isOk())
             .andExpect(view().name("index"))
             .andExpect(model().attributeHasFieldErrorCode("shortenForm", "originalUrl", "Size"));
@@ -136,9 +138,46 @@ class ShortenControllerTest {
 
         // Act & Assert
         mockMvc
-            .perform(post("/shorten").param("originalUrl", maxLengthUrl))
+            .perform(post("/").param("originalUrl", maxLengthUrl))
             .andExpect(status().isFound())
             .andExpect(redirectedUrl("/"))
             .andExpect(flash().attribute("originalUrl", maxLengthUrl));
+    }
+
+    @Test
+    @DisplayName("短縮コードがあれば、元のURLへ302で転送する")
+    void redirectToOriginalUrl() throws Exception {
+        // Arrange
+        when(linkService.getOriginalUrl("abc123")).thenReturn("https://example.com");
+
+        // Act & Assert
+        mockMvc
+            .perform(get("/abc123"))
+            .andExpect(status().isFound())
+            .andExpect(redirectedUrl("https://example.com"));
+    }
+
+    @Test
+    @DisplayName("短縮コードがDBに存在しない場合、error/link-not-foundを開く")
+    void redirectWithUnknownCodeReturnsNotFound() throws Exception {
+        // Arrange
+        String shortCode = "abc123";
+        doThrow(new LinkNotFoundException(shortCode)).when(linkService).getOriginalUrl(shortCode);
+
+        // Act & Assert
+        mockMvc
+            .perform(get("/" + shortCode))
+            .andExpect(status().isNotFound())
+            .andExpect(view().name("error/link-not-found"));
+    }
+
+    @Test
+    @DisplayName("短縮コードの形でないURLを開いたら、転送の処理に移らない")
+    void redirectIgnoresInvalidCodeFormat() throws Exception {
+        // Act & Assert
+        mockMvc.perform(get("/1234567")).andExpect(status().isNotFound());
+
+        // Assert
+        verify(linkService, never()).getOriginalUrl(any());
     }
 }

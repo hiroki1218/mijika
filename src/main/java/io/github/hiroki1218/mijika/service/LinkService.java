@@ -1,6 +1,7 @@
 package io.github.hiroki1218.mijika.service;
 
 import io.github.hiroki1218.mijika.entity.Link;
+import io.github.hiroki1218.mijika.exception.LinkNotFoundException;
 import io.github.hiroki1218.mijika.mapper.LinkMapper;
 import io.github.hiroki1218.mijika.util.RandomBase62Generator;
 import org.springframework.dao.DuplicateKeyException;
@@ -41,5 +42,12 @@ public class LinkService {
         throw new IllegalStateException(
             "短縮コードの生成が" + MAX_ATTEMPTS + "回連続で重複しました"
         );
+    }
+
+    public String getOriginalUrl(String shortCode) {
+        return linkMapper
+            .findByShortCode(shortCode)
+            .orElseThrow(() -> new LinkNotFoundException(shortCode))
+            .getOriginalUrl();
     }
 }

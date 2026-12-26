@@ -28,6 +28,9 @@
 
 body {
     margin: 0;
+    /* ヘッダー・中身・フッターを縦に並べ、中身が少ない画面でもフッターを画面のいちばん下に置く */
+    display: flex;
+    flex-direction: column;
     min-height: 100vh;
     background: var(--bg);
     color: var(--text);
@@ -43,17 +46,28 @@ h3 {
 }
 
 /* ===== 全体の枠 ===== */
+/* ヘッダーとフッターは .container の外に置く（罫線が画面の端から端まで届くように） */
 .container {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
+    width: 100%;
     max-width: 1320px;
     margin: 0 auto;
     padding: 0 clamp(20px, 5vw, 56px);
+}
+
+.container > main {
+    display: flex;
+    flex-direction: column;
+    flex: 1 0 auto;
 }
 
 /* ===== ヘッダー ===== */
 .header {
     display: flex;
     justify-content: center;
-    padding: 26px 0;
+    padding: 26px clamp(20px, 5vw, 56px);
     border-bottom: 1px solid var(--line);
 }
 
@@ -114,6 +128,8 @@ h3 {
 
 /* ===== 入力フォーム ===== */
 .panel {
+    /* main を縦並び（flex）にしたため、幅を指定しないと中身の幅まで縮む。最大 960px まで広げる */
+    width: 100%;
     max-width: 960px;
     margin: 0 auto;
     padding: clamp(20px, 3vw, 32px);
@@ -161,9 +177,11 @@ h3 {
 .field-error {
     display: flex;
     align-items: center;
+    justify-content: center;
+    text-align: center;
     gap: 8px;
     margin: 0;
-    font-size: 15px;
+    font-size: 17px;
     font-weight: 700;
     line-height: 1.5;
     color: var(--error);
@@ -312,6 +330,34 @@ h3 {
     text-underline-offset: 4px;
 }
 
+/* ===== 見つからない画面（404） ===== */
+.not-found {
+    flex: 1 0 auto;
+    justify-content: center;
+    gap: 20px;
+}
+
+.not-found-title {
+    font-size: clamp(30px, 4.6vw, 56px);
+    line-height: 1.2;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+.not-found .hero-lead {
+    max-width: 36em;
+    margin-top: 0;
+    /* 日本語を文節の途中で改行しない・行の長さをそろえる */
+    word-break: auto-phrase;
+    text-wrap: balance;
+}
+
+/* 「404 NOT FOUND」などのステータス。特徴の「FEATURES」と同じ .eyebrow を使い、ここだけ大きくする */
+.not-found .eyebrow {
+    margin-bottom: 0;
+    font-size: 22px;
+}
+
 /* ===== 特徴 ===== */
 .features {
     padding: clamp(72px, 9vw, 112px) 0 clamp(56px, 7vw, 80px);
@@ -383,7 +429,7 @@ h3 {
     flex-direction: column;
     align-items: center;
     gap: 4px;
-    padding: 24px 0 40px;
+    padding: 24px clamp(20px, 5vw, 56px) 40px;
     border-top: 1px solid var(--line);
     font-size: 13px;
     color: var(--text-muted);
