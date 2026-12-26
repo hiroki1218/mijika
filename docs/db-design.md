@@ -46,7 +46,7 @@ links（1）──────<（多）access_logs
 | user_agent  | text               | ○    |                     | User-Agentの元の文字列                                               |
 | browser     | varchar(50)        | ○    |                     | ブラウザ名（例：Chrome）                                             |
 | os          | varchar(50)        | ○    |                     | OS名（例：iOS）                                                      |
-| device      | varchar(20)        | ○    |                     | 端末の種類（PC / MOBILE / TABLET）。画面では日本語に変換して表示する |
+| device      | varchar(50)        | ○    |                     | 端末の種類。Yauaaの値をそのまま入れる（例：Desktop / Phone / Tablet / Robot）。画面では日本語に変換して表示する |
 | language    | varchar(35)        | ○    |                     | 言語（例：ja）                                                       |
 
 ### 凡例
@@ -87,3 +87,10 @@ links（1）──────<（多）access_logs
 
 - 解析画面では、link_id を条件にアクセス記録を毎回検索するため
 - PostgreSQL は外部キーに自動でインデックスを作らないため、明示的に作成する
+
+### 4-6. access_logs.device に Yauaa の値をそのまま入れる理由
+
+- PC・スマホ・タブレットの3つに絞ると、Robot（自動で巡回するプログラム）や TV などの区別が失われるため
+- まとめて見せたいときは、画面側で分類できる
+- Yauaa の値には20文字を超えるもの（Handheld Game Console は21文字）があるため、varchar(50) にする（V3 で変更）
+- ライブラリを替えると値の言葉が変わり、前後の記録で集計が分かれる可能性がある。そのときは user_agent の元の文字列から解析し直す
