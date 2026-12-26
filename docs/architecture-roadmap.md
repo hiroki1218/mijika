@@ -109,14 +109,16 @@ Controller：/ にリダイレクト（PRG）。短縮URLと解析用URLはフ�
 ```
 ブラウザ：/（短縮コード） にアクセス
   ▼
-Controller：URLから短縮コードを取り出す
+Controller：URLから短縮コードを取り出す。ヘッダー3つ（Referer・User-Agent・Accept-Language）を1つのクラスにまとめる
   ▼
-Service：短縮コードで links を検索（getOriginalUrl）
+LinkService：短縮コードで links を検索（getOriginalUrl）
   │  見つからない → LinkNotFoundException を投げる → 共通の受け口が 404「このリンクは存在しません」を返す
   ▼
-Service：アクセスを記録（access_logs に1行登録）
-  │  Refererヘッダー・User-Agentヘッダー・Accept-Languageヘッダーから情報を取り出す
-  │  User-Agent はブラウザ・OS・端末の種類に解析する
+AccessLogService（LinkService から呼ぶ）：アクセスを記録（access_logs に1行登録）
+  │  User-Agent はブラウザ・OS・端末の種類に解析する（Yauaa）
+  │  Accept-Language は、優先度がいちばん高い言語を1つ取り出す
+  │  ヘッダーがなければ、その列は NULL
+  │  失敗 → エラーログに残して、転送は続ける
   ▼
 Controller：302 で元のURLへ転送
 ```
@@ -182,7 +184,12 @@ Controller：集計結果を画面に表示
 | ~~404 の返し方~~ | **決定**：Service が `LinkNotFoundException` を投げ、共通の受け口（`@ControllerAdvice`）で 404 の画面にする。1-9 の解析画面でも同じ「見つからない」が起きるため、「ないなら 404」を1か所にまとめる。例外は `exception` パッケージに置く | 1-7 |
 | ~~転送のパスがほかのパスとぶつからない方法~~ | **決定**：`@GetMapping` のパスに正規表現を付ける（`/{shortCode:[a-zA-Z0-9]{6}}`）。短縮コードの形（Base62・6文字）でないもの（`/favicon.ico` など）は、最初から転送の担当にしない。フォームクラスの `@Pattern` は、担当が決まったあとのチェックなので使わない | 1-7 |
 | ~~転送で使う Service のメソッド~~ | **決定**：`LinkService.getOriginalUrl(String shortCode)` → 元の URL（`String`）を返す。なければ `LinkNotFoundException`。`find…` は「ないことがある（`Optional`）」、`get…` は「必ず返す。なければ例外」という使い分け。1-8 の記録は Service の中で行うので、返すのは URL だけで足りる | 1-7 |
-| User-Agent の解析方法 | ライブラリを使う／自分で書く | 1-8 |
+| ~~アクセスの記録に失敗したとき~~ | **決定**：エラーログに残して、転送は続ける。転送をやめても記録は残らず、開いた人が困るだけになる。その人のブラウザの情報で必ず失敗する不具合があると、何度開いても転送されなくなるため、転送を優先する。引き換えに、ログを見ないと記録の抜けに気づけない。DB 全体が止まったときは元の URL も探せないので、500 用の画面（`templates/error/5xx.html`）を出す | 1-8 |
+| ~~ブラウザの情報を Controller から Service へ渡す方法~~ | **決定**：リファラー・User-Agent・言語の3つを、1つのクラスにまとめて渡す。引数を並べると数が増え、すべて `String` なので順番を間違えてもコンパイルが通るため | 1-8 |
+| ~~記録の処理を置く場所~~ | **決定**：記録専用の `AccessLogService` を作り、`LinkService` から呼ぶ。`LinkService` の仕事（短縮する・探す）とは種類が違うため。`getOriginalUrl` は記録もするようになるので、名前を見直す | 1-8 |
+| ~~User-Agent の解析方法~~ | **決定**：ライブラリ **Yauaa**（Apache 2.0）を使う。User-Agent の判定は間違えやすく（Chrome の文字列にも `Safari` が入る）、新しいブラウザも増え続けるため。端末の種類が取れて、更新が続いていることで選んだ。準備に数秒、メモリを数百 MiB 使うので、起動時に1つだけ作って使い回す。替えられるように、使う処理は1か所にまとめる（代わりの候補：Browscap Java） | 1-8 |
+| ~~言語の取り出し方~~ | **決定**：`Accept-Language`（例：`ja,en-US;q=0.9,en;q=0.8`）から、優先度（`q`。なければ1）がいちばん高い言語を1つ記録する。先頭がいちばん高いとは限らない。ヘッダーをそのまま入れると `language` 列（35文字）に入らないことがある | 1-8 |
+| ~~ヘッダーが送られてこなかったとき~~ | **決定**：その列は `NULL` にする（空文字にしない）。空文字と混ざると、集計のときに「不明」が2通りになるため | 1-8 |
 | AWS の構成 | EC2／Elastic Beanstalk／ECS など＋DB（RDSなど） | フェーズ3 |
 | ドメイン | 短いドメインを買う方向（AWS が自動で付ける住所は長く、短縮サービスにならないため）。更新料が安い取得先（Cloudflare Registrar・Spaceship など）で、短い名前を探す | フェーズ3 |
 
