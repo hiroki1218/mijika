@@ -1,4 +1,4 @@
-package io.github.hiroki1218.mijika.util;
+package io.github.hiroki1218.mijika.dto;
 
 /**
  * User-Agentを解析した結果

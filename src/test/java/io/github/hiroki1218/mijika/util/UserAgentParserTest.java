@@ -2,6 +2,7 @@ package io.github.hiroki1218.mijika.util;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import io.github.hiroki1218.mijika.dto.UserAgentInfo;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
