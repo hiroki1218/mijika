@@ -1,0 +1,254 @@
+<!doctype html>
+<html lang="ja" xmlns:th="http://www.thymeleaf.org">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <!--/* URLを知っている人だけが見る画面なので、検索エンジンに載せない */-->
+        <meta name="robots" content="noindex" />
+        <!--/* ブックマークしたときに見分けられるように、短縮コードを入れる */-->
+        <title th:text="|${link.shortCode} のアクセス解析 — Mijika|">アクセス解析 — Mijika</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            rel="stylesheet"
+            href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans+JP:wght@400;500;700&display=swap"
+        />
+        <link rel="stylesheet" th:href="@{/css/style.css}" />
+    </head>
+    <body>
+        <!--/*
+            この画面に渡す値（名前は仮。1-9 で決める）
+            渡していない部分は表示されないので、できた集計から順に増やせる
+
+            link              短縮URLの情報（Link）
+            baseUrl           ベースURL
+            robots            include（ロボットを含む）・exclude（除く）
+            unit              hour・day・month・year（グラフの単位）
+
+            totalCount        開かれた回数
+            todayCount        今日の回数
+            lastAccessed      最後に開かれた日時の文字（今日 08:52）
+            robotCount        ロボットと分かった回数（切り替えても変わらない）
+
+            referrers         参照元ごとの回数の一覧（name・count）
+            devices・browsers・operatingSystems・languages   同じ形
+            recentAccesses    最近のアクセスの一覧（time・referrer・device・os・browser）
+            chart             グラフ（label・range・total・max・bars。bars は label・name・count の一覧）
+            hourCounts        0時台〜23時台の回数（24個）
+            peakHour          回数がいちばん多い時間（0〜23）
+        */-->
+        <header class="header">
+            <a class="logo" th:href="@{/}">
+                <svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+                    <rect x="0.75" y="0.75" width="30.5" height="30.5" rx="8" fill="#0A1D14" stroke="#4ADE80" stroke-width="1.5" />
+                    <path d="M8.5 22.5V14a3.25 3.25 0 016.5 0v8.5M15 14a3.25 3.25 0 016.5 0v3" fill="none" stroke="#4ADE80" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+                    <circle cx="21.5" cy="22" r="1.9" fill="#4ADE80" />
+                </svg>
+                <span class="logo-name">Mijika</span>
+            </a>
+        </header>
+
+        <div class="container">
+            <main class="stats">
+                <section class="stats-head" aria-label="解析しているURL">
+                    <h1 class="stats-title">アクセス解析</h1>
+                    <div class="stats-panel link-info">
+                        <p class="link-info-short"><span class="link-info-label">短縮URL：</span><span class="link-info-value"><span th:text="|${baseUrl}/|">https://mijika.example/</span><span class="link-info-code" th:text="${link.shortCode}">aB3xK9</span></span></p>
+                        <p class="link-info-original"><span class="link-info-label">元のURL：</span><span class="link-info-value" th:text="${link.originalUrl}">https://www.example.com/blog/</span></p>
+                        <p><span class="link-info-label">作成日時：</span><span class="link-info-value" th:text="${#temporals.format(link.createdAt, 'yyyy/MM/dd HH:mm', 'Asia/Tokyo')}">2025/11/03 21:30</span></p>
+                    </div>
+                </section>
+
+                <!--/*
+                    ロボットの切り替え。「除く」で0回になっても「含む」に戻せるように、ロボットだけが開いたときも出す
+                    @{''(…)} の '' は「今と同じURL」の意味。後ろに ?robots=…&unit=… だけを付ける
+                */-->
+                <nav class="switch robot-switch" aria-label="ロボットのアクセス" th:if="${totalCount > 0 or robotCount > 0}">
+                    <a class="switch-item" th:href="@{''(robots='include',unit=${unit})}" th:aria-current="${robots != 'exclude'} ? 'true'">ロボットを含む</a>
+                    <a class="switch-item" th:href="@{''(robots='exclude',unit=${unit})}" th:aria-current="${robots == 'exclude'} ? 'true'">ロボットを除く</a>
+                </nav>
+
+                <!--/* 1回も開かれていないとき */-->
+                <section class="card stats-empty" aria-label="開かれた回数" th:if="${totalCount == 0}">
+                    <h2 class="stats-empty-title">まだ開かれていません</h2>
+                    <p class="stats-empty-text">短縮URLが開かれると、回数と日時、どこから開かれたかがここに表示されます。</p>
+                </section>
+
+                <!--/* 1回でも開かれているとき */-->
+                <th:block th:if="${totalCount > 0}">
+                    <section class="stats-panel access" aria-labelledby="total-title">
+                        <div class="total">
+                            <div class="total-row">
+                                <div class="total-main">
+                                    <h2 class="card-title" id="total-title">開かれた回数</h2>
+                                    <p class="total-count">
+                                        <span class="total-number" th:text="${#numbers.formatInteger(totalCount, 1, 'COMMA')}">1,284</span>
+                                        <span class="total-unit">回</span>
+                                    </p>
+                                </div>
+                                <dl class="total-side">
+                                    <div class="total-item">
+                                        <dt>今日</dt>
+                                        <dd><span th:text="${#numbers.formatInteger(todayCount, 1, 'COMMA')}">9</span><span class="total-item-unit">回</span></dd>
+                                    </div>
+                                    <div class="total-item">
+                                        <dt>最後に開かれた</dt>
+                                        <dd th:text="${lastAccessed}">今日 09:05</dd>
+                                    </div>
+                                </dl>
+                            </div>
+                            <p class="note" th:with="robotText=${#numbers.formatInteger(robotCount, 1, 'COMMA')}"><span
+                                th:if="${robotCount > 0 and robots != 'exclude'}"
+                                th:text="|このうち${robotText}回は、ロボット（自動のアクセス）と分かったものです。|"
+                            ></span><span
+                                th:if="${robotCount > 0 and robots == 'exclude'}"
+                                th:text="|ロボット（自動のアクセス）と分かった${robotText}回を除いています。|"
+                            ></span>同じ人や自分が開いた分も、回数に入ります。</p>
+                        </div>
+
+                        <!--/* グラフ。棒の高さは、--count（その棒の回数）と --max（いちばん多い回数）から CSS が計算する */-->
+                        <div class="chart" id="chart" th:if="${chart != null}">
+                            <div class="chart-head">
+                                <p class="chart-period">
+                                    <span class="chart-period-label" th:text="${chart.label}">直近14日間</span>
+                                    <span th:text="${chart.range}">12月14日〜27日</span>
+                                    <span th:text="|${#numbers.formatInteger(chart.total, 1, 'COMMA')}回|">135回</span>
+                                </p>
+                                <!--/* 末尾の #chart は、押したあとにグラフの位置まで戻るため */-->
+                                <nav class="switch unit-switch" aria-label="グラフの単位">
+                                    <a class="switch-item" th:href="@{''(robots=${robots},unit='hour')} + '#chart'" th:aria-current="${unit == 'hour'} ? 'true'">時間別</a>
+                                    <a class="switch-item" th:href="@{''(robots=${robots},unit='day')} + '#chart'" th:aria-current="${unit == 'day'} ? 'true'">日別</a>
+                                    <a class="switch-item" th:href="@{''(robots=${robots},unit='month')} + '#chart'" th:aria-current="${unit == 'month'} ? 'true'">月別</a>
+                                    <a class="switch-item" th:href="@{''(robots=${robots},unit='year')} + '#chart'" th:aria-current="${unit == 'year'} ? 'true'">年別</a>
+                                </nav>
+                            </div>
+                            <ol
+                                class="bars"
+                                th:classappend="|bars-${unit} bars-digits-${#strings.length(chart.max)}|"
+                                th:style="|--max: ${chart.max}|"
+                            >
+                                <li
+                                    class="bar"
+                                    th:each="bar : ${chart.bars}"
+                                    th:with="countText=${#numbers.formatInteger(bar.count, 1, 'COMMA')}"
+                                    th:classappend="${bar.count > 0 and bar.count == chart.max} ? 'bar-top'"
+                                    th:style="|--count: ${bar.count}|"
+                                    th:title="|${bar.name}：${countText}回|"
+                                    th:aria-label="|${bar.name}：${countText}回|"
+                                >
+                                    <span class="bar-count" aria-hidden="true" th:text="${countText}">21</span>
+                                    <span class="bar-fill" aria-hidden="true"></span>
+                                    <span class="bar-label" aria-hidden="true" th:text="${bar.label}">15</span>
+                                </li>
+                            </ol>
+                        </div>
+                    </section>
+
+                    <div class="card-row" th:if="${referrers != null or recentAccesses != null}">
+                        <section class="card" aria-labelledby="referrer-title" th:if="${referrers != null}">
+                            <h2 class="card-title" id="referrer-title">どこから開かれたか</h2>
+                            <ul th:replace="~{:: breakdown(${referrers}, '不明（アプリ・メールなど）')}"></ul>
+                            <p class="note card-note">送る相手や貼る場所ごとに短縮URLを分けると、「不明」の分も見分けられます。</p>
+                        </section>
+
+                        <section class="card recent" aria-labelledby="recent-title" th:if="${recentAccesses != null}">
+                            <h2 class="card-title" id="recent-title">最近のアクセス</h2>
+                            <ol class="recent-list">
+                                <li class="recent-item" th:each="access : ${recentAccesses}">
+                                    <span class="recent-time" th:text="${access.time}">今日 08:41</span>
+                                    <span class="recent-detail">
+                                        <span class="recent-referrer" th:text="${access.referrer} ?: '不明'">X（旧Twitter）</span>
+                                        <span class="recent-environment"><span th:text="${access.device} ?: '端末は不明'">スマホ</span><span th:if="${access.os != null}" th:text="|・${access.os}|">・Android</span><span th:if="${access.browser != null}" th:text="|・${access.browser}|">・Chrome</span></span>
+                                    </span>
+                                </li>
+                            </ol>
+                            <p class="note card-note">だれが開いたかは、記録していません。</p>
+                        </section>
+                    </div>
+
+                    <!--/* 最初は閉じておき、押すと開く（details は HTML の機能なので、JavaScript はいらない） */-->
+                    <details class="more" th:if="${devices != null}">
+                        <summary class="more-summary">
+                            <span class="more-title"><th:block th:if="${hourCounts != null}">時間帯・</th:block>端末・ブラウザ・OS・言語</span>
+                            <svg class="more-icon" width="20" height="20" viewBox="0 0 20 20" aria-hidden="true">
+                                <path d="M4.5 7.5L10 13l5.5-5.5" fill="none" stroke="#4ADE80" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </summary>
+                        <div class="card-row more-body">
+                            <section
+                                class="card card-wide"
+                                aria-labelledby="hour-title"
+                                th:if="${hourCounts != null}"
+                                th:with="peakCount=${hourCounts[peakHour]}"
+                            >
+                                <h3 class="card-title" id="hour-title">時間帯</h3>
+                                <p class="peak">いちばん多いのは<span class="peak-hour" th:text="|${peakHour}時台|">21時台</span>（<span th:text="${#numbers.formatInteger(peakCount, 1, 'COMMA')}">121</span>回）</p>
+                                <ol class="bars bars-time" aria-label="時間帯ごとの回数" th:style="|--max: ${peakCount}|">
+                                    <li
+                                        class="bar"
+                                        th:each="count, hour : ${hourCounts}"
+                                        th:with="tip=|${hour.index}時台：${#numbers.formatInteger(count, 1, 'COMMA')}回|"
+                                        th:classappend="${count == peakCount} ? 'bar-top'"
+                                        th:style="|--count: ${count}|"
+                                        th:title="${tip}"
+                                        th:aria-label="${tip}"
+                                    >
+                                        <span class="bar-fill" aria-hidden="true"></span>
+                                        <span class="bar-label" aria-hidden="true" th:text="${hour.index % 6 == 0} ? |${hour.index}時|">0時</span>
+                                    </li>
+                                </ol>
+                            </section>
+                            <section class="card" aria-labelledby="device-title">
+                                <h3 class="card-title" id="device-title">端末</h3>
+                                <ul th:replace="~{:: breakdown(${devices}, '不明')}"></ul>
+                            </section>
+                            <section class="card" aria-labelledby="browser-title" th:if="${browsers != null}">
+                                <h3 class="card-title" id="browser-title">ブラウザ</h3>
+                                <ul th:replace="~{:: breakdown(${browsers}, '不明')}"></ul>
+                            </section>
+                            <section class="card" aria-labelledby="os-title" th:if="${operatingSystems != null}">
+                                <h3 class="card-title" id="os-title">OS</h3>
+                                <ul th:replace="~{:: breakdown(${operatingSystems}, '不明')}"></ul>
+                            </section>
+                            <section class="card" aria-labelledby="language-title" th:if="${languages != null}">
+                                <h3 class="card-title" id="language-title">言語</h3>
+                                <ul th:replace="~{:: breakdown(${languages}, '不明')}"></ul>
+                            </section>
+                        </div>
+                    </details>
+                </th:block>
+
+                <div class="stats-foot">
+                    <p class="stats-foot-text">あとで見返せるように、このページをブックマークしておいてください。<br />URLを知っている人は、だれでもこのページを見られます。</p>
+                    <a class="link-again" th:href="@{/}">別のURLを短縮する</a>
+                </div>
+            </main>
+        </div>
+
+        <footer class="footer">
+            <span class="footer-name">Mijika</span>
+            <span>© 2026 Mijika</span>
+        </footer>
+
+        <!--/*
+            部品：「名前・回数・棒」の一覧。同じ形を5か所で使うので、1つにまとめて th:replace で呼び出す
+            name が null の行は「不明」として、棒を暗い色にする。ロボットの行も暗い色にする
+        */-->
+        <th:block th:if="${false}">
+            <ul class="breakdown" th:fragment="breakdown(items, unknownName)" th:style="|--total: ${totalCount}|">
+                <li
+                    class="breakdown-item"
+                    th:each="item : ${items}"
+                    th:classappend="${item.name == null or item.name == 'ロボット'} ? 'breakdown-sub'"
+                    th:style="|--count: ${item.count}|"
+                >
+                    <p class="breakdown-head">
+                        <span class="breakdown-name" th:text="${item.name} ?: ${unknownName}">Google</span>
+                        <span class="breakdown-count" th:text="${#numbers.formatInteger(item.count, 1, 'COMMA')}">205</span>
+                    </p>
+                    <div class="breakdown-bar" aria-hidden="true"><div class="breakdown-fill"></div></div>
+                </li>
+            </ul>
+        </th:block>
+    </body>
+</html>

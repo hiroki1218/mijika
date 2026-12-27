@@ -1,0 +1,3 @@
+ALTER TABLE access_logs
+  ALTER COLUMN device
+  TYPE VARCHAR(50);
