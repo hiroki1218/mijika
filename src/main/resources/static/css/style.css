@@ -13,6 +13,7 @@
     --text-sub: #A9C9B5;
     --text-muted: #93B9A1;
     --accent: #4ADE80;
+    --accent-dim: #3A9463;
     --on-accent: #052012;
     --error: #FCA5A5;
     --error-border: #F87171;
@@ -421,6 +422,572 @@ h3 {
     font-size: 15px;
     line-height: 1.75;
     color: var(--text-sub);
+}
+
+/* ===== 解析画面 ===== */
+.stats {
+    gap: 20px;
+}
+
+.stats-head {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 24px;
+    padding-top: clamp(36px, 4.4vw, 56px);
+}
+
+.stats-title {
+    font-size: clamp(34px, 4.4vw, 56px);
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+}
+
+/* 枠：画面の幅いっぱいの大きな枠（.stats-panel）と、小さい枠（.card） */
+.stats-panel {
+    width: 100%;
+    padding: clamp(20px, 3vw, 32px);
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 12px;
+}
+
+.card {
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
+    min-width: 0;
+    padding: 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+}
+
+.card-title {
+    font-size: 18px;
+    line-height: 1.5;
+    font-weight: 700;
+}
+
+/* 小さい枠を横に並べる。幅が足りなければ折り返す */
+.card-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+}
+
+.card-row > .card {
+    flex: 1 1 300px;
+}
+
+.note {
+    font-size: 14px;
+    line-height: 1.7;
+    color: var(--text-muted);
+    word-break: auto-phrase;
+}
+
+/* 隣の枠と高さが違っても、説明は枠のいちばん下に置く */
+.card-note {
+    margin-top: auto;
+}
+
+/* 短縮URL・元のURL・作成日時 */
+.link-info {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text-sub);
+}
+
+.link-info-label {
+    color: var(--text-muted);
+}
+
+.link-info-value {
+    font-family: var(--font-mono);
+}
+
+.link-info-code {
+    font-weight: 600;
+    color: var(--accent);
+}
+
+.link-info-short {
+    overflow-wrap: anywhere;
+}
+
+/* 長いURLは1行にして、入らない分を「…」にする */
+.link-info-original {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* 切り替え（ロボットを含む・除く／日別・月別など）。選んでいるものは aria-current="true" で見分ける */
+.switch {
+    display: flex;
+    max-width: 100%;
+    border: 1px solid var(--field-border);
+    border-radius: 8px;
+    overflow: hidden;
+}
+
+.switch-item {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 44px;
+    padding: 0 14px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.switch-item[aria-current="true"] {
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+/* キーボードで選んだときの枠。外側に出すと切れるので、内側に出す */
+.switch-item:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -5px;
+}
+
+.robot-switch {
+    align-self: flex-end;
+}
+
+.unit-switch .switch-item {
+    width: 72px;
+    min-width: 0;
+    padding: 0 4px;
+}
+
+/* 開かれた回数 */
+.access {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+}
+
+.total {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+}
+
+.total-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 22px 48px;
+}
+
+.total-main {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.total-main .card-title {
+    line-height: normal;
+}
+
+.total-count {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.total-number {
+    font-size: clamp(56px, 6.4vw, 80px);
+    line-height: 1;
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    color: var(--accent);
+}
+
+.total-unit {
+    font-size: 18px;
+    font-weight: 700;
+}
+
+/* 回数や日付が長くて入らないときは、縦に並べる */
+.total-side {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px clamp(28px, 4vw, 56px);
+    margin: 0;
+}
+
+.total-item {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.total-item dt {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-muted);
+}
+
+.total-item dd {
+    margin: 0;
+    font-size: clamp(24px, 2.4vw, 30px);
+    line-height: 1.3;
+    font-weight: 700;
+    white-space: nowrap;
+}
+
+.total-item-unit {
+    margin-left: 4px;
+    font-size: 16px;
+}
+
+/* グラフ */
+.chart {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    /* 切り替えたあと、画面の上の端にぴったり付かないようにする */
+    scroll-margin-top: 24px;
+}
+
+.chart-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 24px;
+}
+
+.chart-period {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 1em;
+    font-size: 15px;
+    line-height: 1.6;
+    color: var(--text-sub);
+}
+
+.chart-period-label {
+    font-weight: 700;
+    color: var(--text);
+}
+
+.bars {
+    /* いちばん高い棒の高さ */
+    --height: 180px;
+    display: flex;
+    align-items: flex-end;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.bar {
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: 120px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+}
+
+.bar-count {
+    margin-bottom: 6px;
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.4;
+}
+
+/* 高さ＝いちばん高い棒の高さ × その棒の回数 ÷ いちばん多い回数。
+   回数が少ないときに棒が大きくなりすぎないよう、割る数は5より小さくしない */
+.bar-fill {
+    width: calc(100% - 4px);
+    max-width: 40px;
+    height: calc(var(--height) * var(--count) / max(5, var(--max)));
+    /* 1回でもあれば、2px の棒は見えるようにする（0回なら 0px） */
+    min-height: calc(2px * min(1, var(--count)));
+    background: var(--accent);
+    border-radius: 4px 4px 0 0;
+}
+
+.bar-label {
+    align-self: stretch;
+    display: flex;
+    justify-content: center;
+    height: 28px;
+    padding-top: 8px;
+    border-top: 1px solid var(--field-border);
+    font-family: var(--font-mono);
+    font-size: 14px;
+    line-height: 1.4;
+    color: var(--text-muted);
+    white-space: nowrap;
+}
+
+/* 時間別は棒が24本あるので、数字はいちばん多い棒だけに出す */
+.bars-hour .bar:not(.bar-top) .bar-count {
+    display: none;
+}
+
+/* 狭い画面では、3桁以上の数字が隣と重なる。3桁は小さくし、4桁以上はいちばん多い棒だけに出す（年別は棒が少ないのでそのまま） */
+@media (max-width: 768px) {
+    .bars-digits-3:not(.bars-year) .bar-count {
+        font-size: 11px;
+    }
+
+    .bars-digits-4:not(.bars-year) .bar:not(.bar-top) .bar-count,
+    .bars-digits-5:not(.bars-year) .bar:not(.bar-top) .bar-count,
+    .bars-digits-6:not(.bars-year) .bar:not(.bar-top) .bar-count {
+        display: none;
+    }
+}
+
+/* 「名前・回数・棒」の一覧（参照元・端末・ブラウザ・OS・言語） */
+.breakdown {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.breakdown-item {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.breakdown-head {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    font-size: 15px;
+}
+
+.breakdown-name {
+    flex: 1 1 0;
+    min-width: 0;
+    line-height: 1.5;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.breakdown-count {
+    font-family: var(--font-mono);
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+.breakdown-bar {
+    height: 8px;
+    background: var(--surface-deep);
+    border-radius: 4px;
+    overflow: hidden;
+}
+
+/* 幅＝その行の回数 ÷ 開かれた回数 */
+.breakdown-fill {
+    width: calc(100% * var(--count) / var(--total));
+    min-width: 2px;
+    height: 100%;
+    background: var(--accent);
+    border-radius: 0 4px 4px 0;
+}
+
+.breakdown-sub .breakdown-fill {
+    background: var(--accent-dim);
+}
+
+/* 最近のアクセス */
+.recent {
+    gap: 12px;
+}
+
+.recent-list {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.recent-item {
+    display: flex;
+    align-items: baseline;
+    gap: 14px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+/* 「2025/12/25 19:05」のように長いときは、日付と時刻の2行になる */
+.recent-time {
+    flex: 0 0 100px;
+    font-family: var(--font-mono);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+.recent-detail {
+    flex: 1 1 0;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    line-height: 1.5;
+}
+
+.recent-referrer,
+.recent-environment {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.recent-referrer {
+    font-size: 15px;
+}
+
+.recent-environment {
+    font-size: 14px;
+    color: var(--text-muted);
+}
+
+.recent .card-note {
+    padding-top: 8px;
+}
+
+/* 時間帯・端末・ブラウザ・OS・言語（押すと開く） */
+.more-summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    min-height: 64px;
+    padding: 14px 24px;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    list-style: none;
+    cursor: pointer;
+}
+
+/* Safari が付ける三角の印を消す */
+.more-summary::-webkit-details-marker {
+    display: none;
+}
+
+.more-summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 3px;
+}
+
+.more-title {
+    font-size: 16px;
+    line-height: 1.6;
+    font-weight: 700;
+    word-break: auto-phrase;
+}
+
+.more-icon {
+    flex: none;
+}
+
+.more[open] .more-icon {
+    transform: rotate(180deg);
+}
+
+.more-body {
+    padding-top: 20px;
+}
+
+.more-body > .card {
+    flex: 1 1 240px;
+}
+
+.more-body > .card-wide {
+    flex: 2 1 480px;
+    gap: 16px;
+}
+
+.peak {
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+.peak-hour {
+    font-size: 18px;
+    font-weight: 700;
+    color: var(--accent);
+}
+
+/* 時間帯のグラフ。いちばん多い時間だけ明るい色にする */
+.bars-time {
+    --height: 170px;
+    margin-top: auto;
+}
+
+.bars-time .bar-fill {
+    width: calc(100% - 3px);
+    background: var(--accent-dim);
+    border-radius: 3px 3px 0 0;
+}
+
+.bars-time .bar-top .bar-fill {
+    background: var(--accent);
+}
+
+/* 1回も開かれていないとき */
+.stats-empty {
+    align-items: center;
+    gap: 14px;
+    padding: clamp(48px, 6vw, 80px) clamp(20px, 3vw, 32px);
+    text-align: center;
+}
+
+.stats-empty-title {
+    font-size: clamp(22px, 2.4vw, 28px);
+    line-height: 1.4;
+    font-weight: 700;
+}
+
+.stats-empty-text {
+    font-size: 16px;
+    line-height: 1.85;
+    color: var(--text-sub);
+    word-break: auto-phrase;
+    text-wrap: balance;
+}
+
+.stats-foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    padding: clamp(24px, 3vw, 36px) 0 clamp(40px, 5vw, 64px);
+    text-align: center;
+}
+
+.stats-foot-text {
+    font-size: 15px;
+    line-height: 1.8;
+    color: var(--text-sub);
+    word-break: auto-phrase;
+    text-wrap: balance;
 }
 
 /* ===== フッター ===== */
