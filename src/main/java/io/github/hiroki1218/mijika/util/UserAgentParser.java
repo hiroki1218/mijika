@@ -1,5 +1,6 @@
 package io.github.hiroki1218.mijika.util;
 
+import io.github.hiroki1218.mijika.dto.UserAgentInfo;
 import nl.basjes.parse.useragent.UserAgent;
 import nl.basjes.parse.useragent.UserAgentAnalyzer;
 import org.springframework.stereotype.Component;

@@ -71,8 +71,9 @@ src/main/java/io/github/hiroki1218/mijika/
  ├─ mapper/                  Mapper 層
  ├─ entity/                  テーブルの1行を表すクラス（Entity）
  ├─ form/                    画面の入力を受け取るクラス（ShortenForm）
+ ├─ dto/                     値を運ぶだけのクラス（UserAgentInfo など）
  ├─ exception/               アプリで使う例外（LinkNotFoundException）と、共通の受け口
- └─ util/                    特定の機能に属さない道具（RandomBase62Generator）
+ └─ util/                    特定の機能に属さない道具（RandomBase62Generator・UserAgentParser・AcceptLanguageParser）
 
 src/main/resources/
  ├─ application.properties   設定
@@ -82,6 +83,7 @@ src/main/resources/
 ```
 
 - ランダム文字列を作るクラス：`util/RandomBase62Generator`（2026-12-05 決定）。Mijika の要件を知らなくても使える道具なので、Service ではなく `util` に置く
+- 値を運ぶだけのクラスは `dto` に置く（2026-12-27 決定）。一緒に使うクラスの隣ではなく、役割で分ける。`record` で作る
 - 画面は Thymeleaf で作る（2026-12-13 決定）。テンプレートは Spring Boot の決まりどおり `src/main/resources/templates/` に置く
 
 ### 1-4. 3つの処理の流れ
@@ -122,6 +124,53 @@ AccessLogService（LinkService から呼ぶ）：アクセスを記録（access_
   ▼
 Controller：302 で元のURLへ転送
 ```
+
+**補足：ヘッダーとは**
+
+ブラウザがURLを開くとき、URLと一緒に自動で送ってくる付加情報。「名前: 値」の形で並ぶ。使う人が入力するものではない。
+
+```
+GET /aB3xK9
+Referer: https://x.com/
+User-Agent: Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 …
+Accept-Language: ja,en-US;q=0.9,en;q=0.8
+```
+
+| ヘッダー | 中身 | 記録に使う列 |
+|---|---|---|
+| `Referer` | どのサイトから来たか | `referrer` |
+| `User-Agent` | ブラウザ・OS・端末の情報が入った文字列 | `user_agent`（そのまま）、`browser`・`os`・`device`（解析した結果） |
+| `Accept-Language` | 読める言語と、その優先度（`q`。なければ1） | `language`（優先度がいちばん高い1つ） |
+
+**3つの関係**
+
+3つは、同じ1回のアクセスで一緒に届くが、互いに関係のない別々の情報。答えている質問が違う。1つが送られてこなくても、ほかの2つは使える。
+
+| ヘッダー | 答えている質問 | 例 |
+|---|---|---|
+| `Referer` | どこから来たか | X のリンクを押した |
+| `User-Agent` | 何を使って開いたか | iPhone の Safari |
+| `Accept-Language` | 何語で読みたいか | 日本語 |
+
+届いてから登録するまで（1回のアクセス＝`access_logs` の1行）：
+
+```
+Referer         ───────────────────────────▶ referrer（届いた値のまま）
+User-Agent      ─┬─────────────────────────▶ user_agent（届いた値のまま）
+                 └─ UserAgentParser ───────▶ browser・os・device
+Accept-Language ─── AcceptLanguageParser ──▶ language
+```
+
+**いつ解析するか**
+
+| ヘッダー | いつ | 理由 |
+|---|---|---|
+| `Referer` | 画面に出すとき（1-9） | 「`t.co` なら X」のような対応表を自分で作り、あとから増やしていくため。画面に出すときに直せば、対応表を変えても、登録済みの記録を更新しなくてよく、過去の分も新しい表で表示される。対応表を見るだけなので軽い |
+| `User-Agent` | 記録するとき | 解析が重いため。画面に出すときに行うと、開かれた回数だけ解析することになり、画面が遅くなる |
+| `Accept-Language` | 記録するとき | 1つに選ばないと、`language` 列（35文字）に入らないことがあるため |
+
+- 送られてこないこともある（例：アプリから開いたときの `Referer`）。そのときの列は `NULL` にする
+- `Referer` は、正しい英単語（referrer）より `r` が1つ少ない。昔の仕様の誤植がそのまま使われているため。列名は正しいつづりにしている
 
 **③ 解析を見る（解析用URLにアクセスされたとき）**
 
