@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import io.github.hiroki1218.mijika.entity.Link;
 import io.github.hiroki1218.mijika.exception.LinkNotFoundException;
+import io.github.hiroki1218.mijika.service.AccessLogService;
 import io.github.hiroki1218.mijika.service.LinkService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -31,6 +32,9 @@ class ShortenControllerTest {
 
     @MockitoBean
     private LinkService linkService;
+
+    @MockitoBean
+    private AccessLogService accessLogService;
 
     @Test
     @DisplayName("GET / で入力画面（index）を返す")
@@ -148,7 +152,9 @@ class ShortenControllerTest {
     @DisplayName("短縮コードがあれば、元のURLへ302で転送する")
     void redirectToOriginalUrl() throws Exception {
         // Arrange
-        when(linkService.getOriginalUrl("abc123")).thenReturn("https://example.com");
+        Link link = new Link();
+        link.setOriginalUrl("https://example.com");
+        when(linkService.getLink("abc123")).thenReturn(link);
 
         // Act & Assert
         mockMvc
@@ -162,7 +168,7 @@ class ShortenControllerTest {
     void redirectWithUnknownCodeReturnsNotFound() throws Exception {
         // Arrange
         String shortCode = "abc123";
-        doThrow(new LinkNotFoundException(shortCode)).when(linkService).getOriginalUrl(shortCode);
+        doThrow(new LinkNotFoundException(shortCode)).when(linkService).getLink(shortCode);
 
         // Act & Assert
         mockMvc
@@ -178,6 +184,6 @@ class ShortenControllerTest {
         mockMvc.perform(get("/1234567")).andExpect(status().isNotFound());
 
         // Assert
-        verify(linkService, never()).getOriginalUrl(any());
+        verify(linkService, never()).getLink(any());
     }
 }
