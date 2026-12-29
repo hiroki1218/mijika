@@ -44,10 +44,9 @@ public class LinkService {
         );
     }
 
-    public String getOriginalUrl(String shortCode) {
+    public Link getLink(String shortCode) {
         return linkMapper
             .findByShortCode(shortCode)
-            .orElseThrow(() -> new LinkNotFoundException(shortCode))
-            .getOriginalUrl();
+            .orElseThrow(() -> new LinkNotFoundException(shortCode));
     }
 }

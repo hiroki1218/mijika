@@ -95,7 +95,7 @@ class LinkServiceTest {
         when(linkMapper.findByShortCode("abc123")).thenReturn(Optional.of(link));
 
         // Act
-        String result = linkService.getOriginalUrl("abc123");
+        String result = linkService.getLink("abc123").getOriginalUrl();
 
         // Assert
         assertThat(result).isEqualTo("https://example.com");
@@ -108,7 +108,7 @@ class LinkServiceTest {
         when(linkMapper.findByShortCode("abc123")).thenReturn(Optional.empty());
 
         // Act & Assert
-        assertThatThrownBy(() -> linkService.getOriginalUrl("abc123")).isInstanceOf(
+        assertThatThrownBy(() -> linkService.getLink("abc123")).isInstanceOf(
             LinkNotFoundException.class
         );
     }
